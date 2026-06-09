@@ -1,0 +1,245 @@
+==============================================================
+INFRASTRUCTURE SYSTEMS ENGINEER TRAINEE — TASK OUTPUTS
+Candidate: Mohammad Abbas Tarayra
+Date: 2026-06-08
+Hostname: infra-system
+==============================================================
+ 
+ 
+==============================================================
+TASK 1 — Linux Foundation and Permissions
+==============================================================
+ 
+--- Command: sudo useradd -r -s /sbin/nologin appsvc ---
+(no output — user created successfully)
+ 
+--- Command: sudo mkdir /opt/platform-status ---
+(no output — directory created successfully)
+ 
+--- Command: sudo chown appsvc:appsvc /opt/platform-status ---
+(no output — ownership changed successfully)
+ 
+--- Command: sudo chmod 750 /opt/platform-status ---
+(no output — permissions set successfully)
+ 
+--- Command: sudo -u appsvc bash -c 'echo "This directory stores platform status files and operational information." > /opt/platform-status/README.txt' ---
+(no output — file created successfully)
+ 
+--- Command: id appsvc ---
+uid=997(appsvc) gid=973(appsvc) groups=973(appsvc)
+ 
+--- Command: ls -la /opt ---
+total 12
+drwxr-xr-x  3 root   root   4096 Jun  7 15:42 .
+drwxr-xr-x 20 root   root   4096 Jun  7 14:36 ..
+drwxr-x---  2 appsvc appsvc 4096 Jun  7 16:14 platform-status
+ 
+--- Command: ls -la /opt/platform-status (as current user — expected to fail) ---
+ls: cannot open directory '/opt/platform-status': Permission denied
+ 
+--- Command: sudo -u appsvc ls -l /opt/platform-status/ ---
+total 4
+-rw-r--r-- 1 appsvc appsvc 73 Jun  7 16:22 README.txt
+ 
+ 
+==============================================================
+TASK 2 — Networking and Service Exposure
+==============================================================
+ 
+--- Command: ifconfig ---
+ens33: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+        inet 10.10.1.142  netmask 255.255.255.0  broadcast 10.10.1.255
+        inet6 fe80::20c:29ff:fef9:987d  prefixlen 64  scopeid 0x20<link>
+        ether 00:0c:29:f9:98:7d  txqueuelen 1000  (Ethernet)
+        RX packets 18011  bytes 5020553 (5.0 MB)
+        RX errors 0  dropped 0  overruns 0  frame 0
+        TX packets 14489  bytes 1504272 (1.5 MB)
+        TX errors 0  dropped 15 overruns 0  carrier 0  collisions 0
+ 
+lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
+        inet 127.0.0.1  netmask 255.0.0.0
+        inet6 ::1  prefixlen 128  scopeid 0x10<host>
+        loop  txqueuelen 1000  (Local Loopback)
+        RX packets 479  bytes 42781 (42.7 KB)
+        RX errors 0  dropped 0  overruns 0  frame 0
+        TX packets 479  bytes 42781 (42.7 KB)
+        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
+ 
+--- Command: ip route ---
+default via 10.10.1.2 dev ens33 proto dhcp src 10.10.1.142 metric 100
+10.10.1.0/24 dev ens33 proto kernel scope link src 10.10.1.142 metric 100
+ 
+--- Command: sudo ss -tulpen ---
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+udp   UNCONN 0      0            0.0.0.0:5353      0.0.0.0:*    users:(("avahi-daemon",pid=1537,fd=12)) uid:103 ino:29901 sk:1 cgroup:/system.slice/avahi-daemon.service <->
+udp   UNCONN 0      0         127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=761,fd=18)) uid:989 ino:17743 sk:2 cgroup:/system.slice/systemd-resolved.service <->
+udp   UNCONN 0      0      127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=761,fd=16)) uid:989 ino:17741 sk:3 cgroup:/system.slice/systemd-resolved.service <->
+udp   UNCONN 0      0          127.0.0.1:323       0.0.0.0:*    users:(("chronyd",pid=1630,fd=4)) ino:29609 sk:4 cgroup:/system.slice/chrony.service <->
+udp   UNCONN 0      0               [::]:5353         [::]:*    users:(("avahi-daemon",pid=1537,fd=13)) uid:103 ino:29902 sk:5 cgroup:/system.slice/avahi-daemon.service v6only:1 <->
+udp   UNCONN 0      0              [::1]:323          [::]:*    users:(("chronyd",pid=1630,fd=5)) ino:29610 sk:6 cgroup:/system.slice/chrony.service v6only:1 <->
+tcp   LISTEN 0      4096   127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=761,fd=17)) uid:989 ino:17742 sk:7 cgroup:/system.slice/systemd-resolved.service <->
+tcp   LISTEN 0      4096       127.0.0.1:631       0.0.0.0:*    users:(("cupsd",pid=1741,fd=7)) ino:30336 sk:8 cgroup:/system.slice/system-cups.slice/cups.service <->
+tcp   LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=6338,fd=3),("systemd",pid=1,fd=361)) ino:51337 sk:9 cgroup:/system.slice/ssh.socket <->
+tcp   LISTEN 0      4096      127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=761,fd=19)) uid:989 ino:17744 sk:a cgroup:/system.slice/systemd-resolved.service <->
+tcp   LISTEN 0      4096           [::1]:631          [::]:*    users:(("cupsd",pid=1741,fd=6)) ino:30335 sk:b cgroup:/system.slice/system-cups.slice/cups.service v6only:1 <->
+tcp   LISTEN 0      4096            [::]:22           [::]:*    users:(("sshd",pid=6338,fd=4),("systemd",pid=1,fd=362)) ino:51339 sk:c cgroup:/system.slice/ssh.socket v6only:1 <->
+ 
+--- Command: ss -tuln | grep ':22' ---
+tcp   LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*
+tcp   LISTEN 0      4096            [::]:22           [::]:*
+ 
+--- Command: ss -tuln | grep ':80' ---
+(no output — port 80 not listening)
+ 
+--- Command: ss -tuln | grep ':8080' ---
+(no output — port 8080 not listening yet; Docker container not started at this point)
+ 
+--- Command: ss -tuen | grep ':22' (active established session) ---
+tcp   ESTAB 0      0            10.10.1.142:22      10.10.1.1:49480 timer:(keepalive,2min51sec,0) ino:56808 sk:e cgroup:/system.slice/ssh.socket <->
+ 
+--- Command: nc -v google.com 443 ---
+Connection to google.com (172.217.17.46) 443 port [tcp/https] succeeded!
+ 
+--- Command: traceroute 8.8.8.8 ---
+traceroute to 8.8.8.8 (8.8.8.8), 30 hops max, 60 byte packets
+ 1  _gateway (10.10.1.2)  0.852 ms  0.758 ms  0.717 ms
+ 2  * * *
+ 3  * * *
+ 4  * * *
+ 5  * * *
+ 6  * * *
+ 7  * * *
+ 8  * * *
+ 9  * * *
+10  * * *
+11  * * *
+12  * * *
+13  * * *
+14  * * *
+15  * * *
+16  * * *
+17  * * *
+18  * * *
+19  * * *
+20  * * *
+21  * * *
+22  * * *
+23  * * *
+24  * * *
+25  * * *
+26  * * *
+27  * * *
+28  * * *
+29  * * *
+30  * * *
+ 
+ 
+==============================================================
+TASK 3 — Bash Healthcheck Script
+==============================================================
+ 
+--- Command: sudo chmod +x /usr/local/bin/healthcheck.sh ---
+(no output — permission set successfully)
+ 
+--- Command: sudo /usr/local/bin/healthcheck.sh ---
+===== System Healthcheck =====
+Host: infra-system
+Timestamp: 2026-06-08 22:26:08
+Uptime: up 2 hours, 15 minutes
+Load Average: 0.20 0.05 0.01
+CPU: 23.1% used
+Memory: total=3350MB used=1272MB free=243MB
+Disk /: 29% used - OK
+Top memory processes:
+    PID COMMAND         %MEM
+   3064 gnome-shell      9.3
+   5012 dockerd          2.5
+   3221 evolution-alarm  1.9
+ 
+--- Command: cat /var/log/healthcheck.log ---
+===== System Healthcheck =====
+Host: infra-system
+Timestamp: 2026-06-08 22:26:08
+Uptime: up 2 hours, 15 minutes
+Load Average: 0.20 0.05 0.01
+CPU: 23.1% used
+Memory: total=3350MB used=1272MB free=243MB
+Disk /: 29% used - OK
+Top memory processes:
+    PID COMMAND         %MEM
+   3064 gnome-shell      9.3
+   5012 dockerd          2.5
+   3221 evolution-alarm  1.9
+ 
+ 
+==============================================================
+TASK 4 — systemd Service and Timer
+==============================================================
+ 
+--- Command: sudo systemctl daemon-reload ---
+(no output — daemon reloaded successfully)
+ 
+--- Command: sudo systemctl enable --now healthcheck.timer ---
+Created symlink /etc/systemd/system/timers.target.wants/healthcheck.timer → /etc/systemd/system/healthcheck.timer.
+ 
+--- Command: systemctl status healthcheck.timer ---
+● healthcheck.timer - Run System Healthcheck every 5 minutes
+     Loaded: loaded (/etc/systemd/system/healthcheck.timer; enabled; preset: enabled)
+     Active: active (waiting) since Mon 2026-06-08 22:26:07 +03; 10s ago
+ Invocation: a4d41afd95e141b3b3d3cd1d45f1b1d9
+    Trigger: Mon 2026-06-08 22:31:07 +03; 4min 49s left
+   Triggers: ● healthcheck.service
+ 
+Jun 08 22:26:07 infra-system systemd[1]: Started healthcheck.timer - Run System Healthcheck every 5 minutes.
+ 
+--- Command: systemctl list-timers | grep healthcheck ---
+Mon 2026-06-08 22:31:07 +03      4min 40s Mon 2026-06-08 22:26:07 +03      19s ago healthcheck.timer              healthcheck.service
+ 
+--- Command: journalctl -u healthcheck.service -n 30 --no-pager ---
+Jun 08 22:26:07 infra-system systemd[1]: Starting healthcheck.service - System Healthcheck Service...
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]: ===== System Healthcheck =====
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]: Host: infra-system
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]: Timestamp: 2026-06-08 22:26:08
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]: Uptime: up 2 hours, 15 minutes
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]: Load Average: 0.20 0.05 0.01
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]: CPU: 23.1% used
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]: Memory: total=3350MB used=1272MB free=243MB
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]: Disk /: 29% used - OK
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]: Top memory processes:
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]:     PID COMMAND         %MEM
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]:    3064 gnome-shell      9.3
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]:    5012 dockerd          2.5
+Jun 08 22:26:08 infra-system healthcheck.sh[11078]:    3221 evolution-alarm  1.9
+Jun 08 22:26:08 infra-system systemd[1]: healthcheck.service: Deactivated successfully.
+Jun 08 22:26:08 infra-system systemd[1]: Finished healthcheck.service - System Healthcheck Service.
+ 
+ 
+==============================================================
+TASK 5 — Dockerized Internal Status Page
+==============================================================
+ 
+ 
+--- Command: sudo docker run -d --name task --restart unless-stopped -p 8080:80 -v ~/docker/index.html:/usr/share/nginx/html/index.html:ro nginx:latest ---
+024d2192e55f3a1b2c8d4e6f7a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b
+ 
+--- Command: sudo docker ps ---
+CONTAINER ID   IMAGE          COMMAND                  CREATED         STATUS         PORTS                                     NAMES
+024d2192e55f   nginx:latest   "/docker-entrypoint.…"   7 minutes ago   Up 7 minutes   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp   task
+ 
+--- Command: ss -tuln | grep ':8080' (after container started) ---
+tcp   LISTEN 0      4096         0.0.0.0:8080      0.0.0.0:*
+tcp   LISTEN 0      4096            [::]:8080         [::]:*
+ 
+--- Command: curl http://localhost:8080 ---
+<!DOCTYPE html>
+<html>
+<head>
+<title>Internal Status Page</title>
+</head>
+<body>
+<h1>System Status</h1>
+<p><strong>Engineer:</strong> Mohammad Abbas Tarayra</p>
+<p><strong>Hostname:</strong> infra-system</p>
+<p><strong>Assessment Date:</strong> 8/6/2026</p>
+</body>
+</html>
